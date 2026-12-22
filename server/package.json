@@ -1,0 +1,12 @@
+{
+  "name": "campus-events-schedule-api",
+  "version": "1.0.0",
+  "description": "Lightweight Node.js/Express REST service serving academic calendar and department room booking JSON for the Campus Events & Clubs app.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

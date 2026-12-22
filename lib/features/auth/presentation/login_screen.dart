@@ -2,76 +2,159 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/features/auth/domain/user.dart';
+import 'package:campus_events_clubs/features/auth/presentation/auth_providers.dart';
 
-/// Login and registration screen with role selection for Milestone 1.
+/// Login and registration screen backed by the auth providers.
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authRepo = ref.read(authRepositoryProvider);
-    final currentUser = authRepo.getCurrentUser();
+    final LoginFormState form = ref.watch(loginFormProvider);
+    final AsyncValue<User?> authAsync = ref.watch(authControllerProvider);
+
+    final String? message =
+        form.validationError ??
+        (authAsync.hasError ? authErrorMessage(authAsync.error) : null);
+
+    Future<void> submit() async {
+      final LoginFormState current = ref.read(loginFormProvider);
+      if (current.validationError != null) {
+        return;
+      }
+      final AuthController controller = ref.read(
+        authControllerProvider.notifier,
+      );
+      final bool success;
+      if (current.isSignUp) {
+        success = await controller.signUp(
+          email: current.email.trim(),
+          password: current.password,
+          fullName: current.fullName.trim(),
+          programme: current.programme.trim(),
+          role: current.role,
+        );
+      } else {
+        success = await controller.signIn(
+          email: current.email.trim(),
+          password: current.password,
+        );
+      }
+      if (success && context.mounted) {
+        context.go('/events');
+      }
+    }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign In / Register')),
+      appBar: AppBar(
+        title: Text(form.isSignUp ? 'Create Account' : 'Sign In'),
+      ),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (currentUser == null) ...[
-                const Text('Please select your role to continue:'),
-                const SizedBox(height: 16),
-              ],
-              const Text('Select your role:'),
-              const SizedBox(height: 8),
-              _RoleButton(
-                label: 'Student',
-                isSelected: currentUser?.role == UserRole.student,
-                onPressed: () async {
-                  await authRepo.signInAsRole(UserRole.student);
-                  if (!context.mounted) return;
-                  context.go('/events');
-                },
-              ),
-              const SizedBox(height: 8),
-              _RoleButton(
-                label: 'Organizer',
-                isSelected: currentUser?.role == UserRole.organizer,
-                onPressed: () async {
-                  await authRepo.signInAsRole(UserRole.organizer);
-                  if (!context.mounted) return;
-                  context.go('/events');
-                },
-              ),
-              const SizedBox(height: 8),
-              _RoleButton(
-                label: 'Coordinator',
-                isSelected: currentUser?.role == UserRole.coordinator,
-                onPressed: () async {
-                  await authRepo.signInAsRole(UserRole.coordinator);
-                  if (!context.mounted) return;
-                  context.go('/events');
-                },
-              ),
-              if (currentUser != null) ...[
-                const SizedBox(height: 24),
-                Text(
-                  'Signed in as: ${currentUser.fullName} (${currentUser.role.name})',
+              if (form.isSignUp) ...[
+                TextFormField(
+                  key: const ValueKey<String>('login-full-name'),
+                  initialValue: form.fullName,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name',
+                  ),
+                  onChanged: ref.read(loginFormProvider.notifier).setFullName,
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () async {
-                    await authRepo.signOut();
-                    if (!context.mounted) return;
-                    context.go('/login');
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey<String>('login-programme'),
+                  initialValue: form.programme,
+                  decoration: const InputDecoration(
+                    labelText: 'Programme',
+                  ),
+                  onChanged: ref.read(loginFormProvider.notifier).setProgramme,
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<UserRole>(
+                  initialValue: form.role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: UserRole.values
+                      .map(
+                        (UserRole role) => DropdownMenuItem<UserRole>(
+                          value: role,
+                          child: Text(_roleLabel(role)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (UserRole? value) {
+                    if (value != null) {
+                      ref.read(loginFormProvider.notifier).setRole(value);
+                    }
                   },
-                  child: const Text('Sign Out'),
                 ),
+                const SizedBox(height: 8),
               ],
+              TextFormField(
+                key: const ValueKey<String>('login-email'),
+                initialValue: form.email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email'),
+                onChanged: ref.read(loginFormProvider.notifier).setEmail,
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const ValueKey<String>('login-password'),
+                initialValue: form.password,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+                onChanged: ref.read(loginFormProvider.notifier).setPassword,
+              ),
+              const SizedBox(height: 16),
+              if (message != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red[50],
+                    border: Border.all(color: Colors.red.shade200),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, color: Colors.red),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          message,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              FilledButton(
+                onPressed: authAsync.isLoading ? null : submit,
+                child: authAsync.isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(form.isSignUp ? 'Create Account' : 'Sign In'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: authAsync.isLoading
+                    ? null
+                    : ref.read(loginFormProvider.notifier).toggleMode,
+                child: Text(
+                  form.isSignUp
+                      ? 'Already have an account? Sign In'
+                      : 'New here? Create an account',
+                ),
+              ),
             ],
           ),
         ),
@@ -80,25 +163,13 @@ class LoginScreen extends ConsumerWidget {
   }
 }
 
-class _RoleButton extends StatelessWidget {
-  const _RoleButton({
-    required this.label,
-    required this.isSelected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        foregroundColor: isSelected ? Colors.white : null,
-      ),
-      child: Text(label),
-    );
+String _roleLabel(UserRole role) {
+  switch (role) {
+    case UserRole.student:
+      return 'Student';
+    case UserRole.organizer:
+      return 'Organizer';
+    case UserRole.coordinator:
+      return 'Coordinator';
   }
 }

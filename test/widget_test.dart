@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
+import 'package:campus_events_clubs/features/auth/data/in_memory_auth_repository.dart';
+import 'package:campus_events_clubs/features/auth/domain/user.dart';
 import 'package:campus_events_clubs/features/events/data/in_memory_event_repository.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
 import 'package:campus_events_clubs/features/tickets/data/in_memory_ticket_repository.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket.dart';
 import 'package:campus_events_clubs/main.dart';
+
+import 'helpers/fake_preferences_store.dart';
 
 void main() {
   // Test 1: Event search/category filtering
@@ -106,8 +112,15 @@ void main() {
   group('Navigation', () {
     testWidgets('navigates from Home to Event Details', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: CampusEventsApp(),
+        ProviderScope(
+          overrides: [
+            preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+            authRepositoryProvider.overrideWithValue(InMemoryAuthRepository()),
+            eventRepositoryProvider.overrideWithValue(
+              InMemoryEventRepository(),
+            ),
+          ],
+          child: const CampusEventsApp(),
         ),
       );
       await tester.pumpAndSettle();
@@ -115,7 +128,15 @@ void main() {
       await tester.tap(find.text('Get Started'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Student'));
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('login-email')),
+        InMemoryAuthRepository.emailForRole(UserRole.student),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('login-password')),
+        InMemoryAuthRepository.demoPassword,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pumpAndSettle();
 
       expect(find.text('Discover Events'), findsOneWidget);

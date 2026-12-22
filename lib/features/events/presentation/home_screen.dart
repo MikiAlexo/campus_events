@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/errors/app_exception.dart';
+import 'package:campus_events_clubs/features/events/domain/event.dart';
+import 'package:campus_events_clubs/features/events/presentation/event_providers.dart';
 
 /// Home screen for discovering and filtering campus events.
 class HomeScreen extends ConsumerWidget {
@@ -10,7 +12,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events = ref.read(eventRepositoryProvider).getEvents();
+    final AsyncValue<List<Event>> eventsAsync = ref.watch(
+      filteredEventsProvider,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -28,19 +32,42 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SearchField(),
-            const SizedBox(height: 16),
-            _CategoryChips(),
+            const _SearchField(),
+            const SizedBox(height: 8),
+            const _CategoryChips(),
             const SizedBox(height: 16),
             Expanded(
-              child: ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  final event = events[index];
-                  return _EventCard(
-                    title: event.title,
-                    subtitle: event.category.name.toUpperCase(),
-                    onTap: () => context.push('/events/${event.id}'),
+              child: eventsAsync.when(
+                loading: () => const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('Loading events...'),
+                    ],
+                  ),
+                ),
+                error: (Object error, StackTrace stackTrace) => _EventsError(
+                  message: error is AppException
+                      ? error.message
+                      : 'Failed to load events. Please try again.',
+                  onRetry: () => ref.invalidate(eventsProvider),
+                ),
+                data: (List<Event> events) {
+                  if (events.isEmpty) {
+                    return const _EmptyEvents();
+                  }
+                  return ListView.builder(
+                    itemCount: events.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Event event = events[index];
+                      return _EventCard(
+                        title: event.title,
+                        subtitle: event.category.name.toUpperCase(),
+                        onTap: () => context.push('/events/${event.id}'),
+                      );
+                    },
                   );
                 },
               ),
@@ -52,63 +79,181 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _SearchField extends StatelessWidget {
+class _EventsError extends StatelessWidget {
+  const _EventsError({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
   @override
   Widget build(BuildContext context) {
-    final TextEditingController controller = TextEditingController();
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const SizedBox(height: 48),
+        const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+        const SizedBox(height: 12),
+        const Text(
+          'Could not load events',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.black54),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyEvents extends StatelessWidget {
+  const _EmptyEvents();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: const [
+        SizedBox(height: 48),
+        Icon(Icons.event_busy, size: 48, color: Colors.grey),
+        SizedBox(height: 12),
+        Text(
+          'No events found. Try another category or search.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey, fontSize: 16),
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchField extends ConsumerStatefulWidget {
+  const _SearchField();
+
+  @override
+  ConsumerState<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends ConsumerState<_SearchField> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String query = ref.watch(
+      eventFilterProvider.select((EventFilter filter) => filter.query),
+    );
+    if (_controller.text != query) {
+      _controller.text = query;
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: TextField(
-        controller: controller,
+        key: const ValueKey<String>('event-search'),
+        controller: _controller,
         decoration: InputDecoration(
           hintText: 'Search events...',
           border: const OutlineInputBorder(),
           suffixIcon: IconButton(
             icon: const Icon(Icons.clear),
-            onPressed: () => controller.clear(),
+            onPressed: () {
+              _controller.clear();
+              ref.read(eventFilterProvider.notifier).setQuery('');
+            },
           ),
         ),
+        onChanged: ref.read(eventFilterProvider.notifier).setQuery,
       ),
     );
   }
 }
 
-class _CategoryChips extends StatelessWidget {
+class _CategoryChips extends ConsumerWidget {
+  const _CategoryChips();
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final EventCategory? selected = ref.watch(
+      eventFilterProvider.select((EventFilter filter) => filter.category),
+    );
+    final EventFilterNotifier notifier = ref.read(
+      eventFilterProvider.notifier,
+    );
+
     return Wrap(
       spacing: 8.0,
       runSpacing: 4.0,
       children: [
-        _Chip(label: 'Tech', colorScheme: colorScheme),
-        _Chip(label: 'Social', colorScheme: colorScheme),
-        _Chip(label: 'Career', colorScheme: colorScheme),
-        _Chip(label: 'Arts', colorScheme: colorScheme),
-        _Chip(label: 'Sports', colorScheme: colorScheme),
+        _Chip(
+          label: 'All',
+          selected: selected == null,
+          colorScheme: colorScheme,
+          onSelected: (_) => notifier.setCategory(null),
+        ),
+        for (final EventCategory category in EventCategory.values)
+          _Chip(
+            label: _categoryLabel(category),
+            selected: selected == category,
+            colorScheme: colorScheme,
+            onSelected: (bool value) =>
+                notifier.setCategory(value ? category : null),
+          ),
       ],
     );
   }
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.colorScheme});
+  const _Chip({
+    required this.label,
+    required this.selected,
+    required this.colorScheme,
+    required this.onSelected,
+  });
 
   final String label;
+  final bool selected;
   final ColorScheme colorScheme;
+  final ValueChanged<bool> onSelected;
 
   @override
   Widget build(BuildContext context) {
     return FilterChip(
       label: Text(label),
-      selected: false,
-      onSelected: (_) {},
+      selected: selected,
+      onSelected: onSelected,
       labelPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
       backgroundColor: colorScheme.surface,
-      selectedColor: colorScheme.primary,
+      selectedColor: colorScheme.primaryContainer,
       labelStyle: TextStyle(color: colorScheme.onSurface, fontSize: 12),
     );
   }
@@ -140,5 +285,20 @@ class _EventCard extends StatelessWidget {
         onTap: onTap,
       ),
     );
+  }
+}
+
+String _categoryLabel(EventCategory category) {
+  switch (category) {
+    case EventCategory.tech:
+      return 'Tech';
+    case EventCategory.social:
+      return 'Social';
+    case EventCategory.career:
+      return 'Career';
+    case EventCategory.arts:
+      return 'Arts';
+    case EventCategory.sports:
+      return 'Sports';
   }
 }

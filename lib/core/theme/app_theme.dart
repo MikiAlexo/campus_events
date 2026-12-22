@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => _themeFor(Brightness.light);
+
+  static ThemeData get darkTheme => _themeFor(Brightness.dark);
+
+  static ThemeData _themeFor(Brightness brightness) {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF1E56A0),
-      brightness: Brightness.light,
+      brightness: brightness,
     );
 
     return ThemeData(

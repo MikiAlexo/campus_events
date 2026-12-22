@@ -18,7 +18,7 @@
   - `FirebaseAuthRepository` behind `AuthRepository` (email/password sign-in, registration, sign-out) wired to `LoginScreen` and `ProfileScreen`.
   - `FirestoreEventRepository` behind `EventRepository` wired to `HomeScreen`, `EventDetailsScreen`, `OrganizerDashboardScreen`, and `CreateEditEventScreen` with loading, error, and empty states.
 - **Tests, README, and Checklists:**
-  - Repository tests (with fakes/mocks/in-memory Drift) and user-flow widget tests (`17/17` passing).
+  - Repository tests (with fakes/mocks/in-memory Drift) and user-flow widget tests (`112/112` passing, `60.2%` line coverage).
   - Updated `README.md` with step-by-step setup instructions.
   - First pass of `RELEASE.md`, `PRIVACY.md`, and `ACCESSIBILITY.md` added to the repository root.
 
@@ -26,7 +26,6 @@
 - Real device camera QR scanning (`mobile_scanner`) with all permission outcomes handled.
 - Google Gemini AI event summary integration behind a service interface with consent/disclosure.
 - `development` and `production` build flavours, GitHub Actions CI, TalkBack accessibility audit, and signed release `.apk`/`.aab` build.
-- Raising line test coverage from 39.1% to the 60%+ Final submission target.
 
 ---
 
@@ -47,7 +46,7 @@
 |---|---|---|---|
 | Local persistence correct across restarts | 2 | 2 | `DriftTicketRepository` stores registrations and tickets in SQLite (`app_database.dart`) and `PreferencesStore` persists user filters/settings in `shared_preferences`. |
 | REST and Firebase sources each behind an interface; error and loading states handled | 2 | 2 | `RestScheduleRepository`, `FirebaseAuthRepository`, and `FirestoreEventRepository` implement domain interfaces with `AppException` error handling and loading/error/empty UI states. |
-| Data-layer and flow tests passing | 2 | 2 | All 17 unit, repository (with fakes/in-memory Drift), and widget flow tests pass via `flutter test --coverage`. |
+| Data-layer and flow tests passing | 2 | 2 | All 112 unit, repository (with fakes/in-memory Drift), and widget flow tests pass via `flutter test --coverage` (60.2% line coverage). |
 | README setup steps work on a TA's machine | 1 | 1 | `README.md` documents Flutter, `build_runner`, `server/` Express API startup, and Android `--dart-define` instructions. |
 | Individual oral check (recorded per member) | 3 | — | Pending TA oral check in the lab following the Milestone 2 deadline. |
 
@@ -63,14 +62,14 @@ We will verify every branch with `flutter analyze --fatal-infos` and `flutter te
 
 ### `flutter analyze --fatal-infos`
 ```text
-Analyzing Mobile project...
-No issues found! (ran in 61.9s)
+Analyzing 2 items...
+No issues found! (ran in 3.5s)
 ```
 
 ### `flutter test --coverage`
 ```text
-00:00 +0: loading C:/Users/VICTUS/Documents/Project Files/Mobile project/test/features/coordinator/rest_schedule_repository_test.dart
+00:00 +0: loading C:/Users/VICTUS/Documents/Project Files/Mobile project/test/features/auth/auth_providers_test.dart
 ...
-00:02 +17: All tests passed!
-Line coverage: 361 / 924 lines (39.1%)
+00:13 +112: All tests passed!
+Line coverage: 1551 / 2576 lines (60.2%)
 ```

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/errors/app_exception.dart';
+import 'package:campus_events_clubs/features/tickets/domain/ticket.dart';
+import 'package:campus_events_clubs/features/tickets/presentation/ticket_providers.dart';
 
 /// Confirms a student's RSVP and links to their digital ticket.
 class RsvpConfirmationScreen extends ConsumerWidget {
@@ -12,45 +14,112 @@ class RsvpConfirmationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ticketRepository = ref.read(ticketRepositoryProvider);
+    final AsyncValue<Ticket?> rsvpAsync = ref.watch(
+      rsvpControllerProvider(eventId),
+    );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('RSVP Confirmed')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+      appBar: AppBar(title: const Text('RSVP Confirmation')),
+      body: rsvpAsync.when(
+        loading: () => const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle, size: 64, color: Colors.green),
-              const SizedBox(height: 16),
-              Text('RSVP for $eventId'),
+              CircularProgressIndicator(),
+              SizedBox(height: 12),
+              Text('Saving your RSVP...'),
+            ],
+          ),
+        ),
+        error: (Object error, StackTrace stackTrace) => _RsvpMessage(
+          icon: Icons.cloud_off,
+          iconColor: Colors.red,
+          title: 'Could not save your RSVP',
+          message: error is AppException
+              ? error.message
+              : 'Failed to save your RSVP. Please try again.',
+          actionLabel: 'Retry',
+          onAction: () =>
+              ref.read(rsvpControllerProvider(eventId).notifier).submit(),
+        ),
+        data: (Ticket? ticket) {
+          if (ticket == null) {
+            return _RsvpMessage(
+              icon: Icons.check_circle,
+              iconColor: Colors.green,
+              title: 'RSVP for $eventId',
+              message: 'Confirm your RSVP to get your digital ticket.',
+              actionLabel: 'Complete RSVP',
+              onAction: () => ref
+                  .read(rsvpControllerProvider(eventId).notifier)
+                  .submit(),
+              showViewTickets: true,
+            );
+          }
+          return _RsvpMessage(
+            icon: Icons.check_circle,
+            iconColor: Colors.green,
+            title: 'RSVP Confirmed',
+            message: 'Your ticket is ready.\nTicket QR: ${ticket.qrCodeValue}',
+            showViewTickets: true,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RsvpMessage extends StatelessWidget {
+  const _RsvpMessage({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.showViewTickets = false,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool showViewTickets;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 64, color: iconColor),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () async {
-                  final ticket = await ticketRepository.rsvpToEvent(
-                    userId: 'user-student-1',
-                    eventId: eventId,
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'RSVP successful! Ticket QR: ${ticket.qrCodeValue}',
-                      ),
-                      duration: const Duration(seconds: 3),
-                    ),
-                  );
-                },
-                child: const Text('Complete RSVP'),
+                onPressed: onAction,
+                child: Text(actionLabel!),
               ),
+            ],
+            if (showViewTickets) ...[
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => context.go('/tickets'),
                 child: const Text('View My Tickets'),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

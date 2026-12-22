@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
 import 'package:campus_events_clubs/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_events_clubs/features/auth/domain/user.dart';
 import 'package:campus_events_clubs/features/events/data/in_memory_event_repository.dart';
@@ -10,6 +11,8 @@ import 'package:campus_events_clubs/features/events/domain/event.dart';
 import 'package:campus_events_clubs/features/tickets/data/in_memory_ticket_repository.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket.dart';
 import 'package:campus_events_clubs/main.dart';
+
+import 'helpers/fake_preferences_store.dart';
 
 void main() {
   // Test 1: Event search/category filtering
@@ -111,6 +114,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
             authRepositoryProvider.overrideWithValue(InMemoryAuthRepository()),
             eventRepositoryProvider.overrideWithValue(
               InMemoryEventRepository(),

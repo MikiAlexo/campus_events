@@ -1,9 +1,33 @@
+import 'dart:async';
+
 import 'package:campus_events_clubs/features/tickets/domain/registration.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket_repository.dart';
 
 // This class stores registrations and tickets in simple lists.
 class InMemoryTicketRepository implements TicketRepository {
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  void _emitChange() {
+    if (!_changes.isClosed) {
+      _changes.add(null);
+    }
+  }
+
+  @override
+  Stream<List<Registration>> watchRegistrationsForUser(String userId) async* {
+    yield getRegistrationsForUser(userId);
+    yield* _changes.stream.map((_) => getRegistrationsForUser(userId));
+  }
+
+  @override
+  Stream<List<Ticket>> watchTicketsForUser(String userId) async* {
+    yield getTicketsForUser(userId);
+    yield* _changes.stream.map((_) => getTicketsForUser(userId));
+  }
+
+  Future<void> dispose() => _changes.close();
+
   // Sample registrations — the student has already RSVP'd to 3 events
   final List<Registration> _registrations = [
     Registration(
@@ -130,6 +154,7 @@ class InMemoryTicketRepository implements TicketRepository {
       status: TicketStatus.valid,
     );
     _tickets.add(newTicket);
+    _emitChange();
 
     return newTicket;
   }
@@ -152,6 +177,7 @@ class InMemoryTicketRepository implements TicketRepository {
           checkedInAt: DateTime.now(),
         );
         _tickets[i] = updatedTicket;
+        _emitChange();
         return updatedTicket;
       }
     }

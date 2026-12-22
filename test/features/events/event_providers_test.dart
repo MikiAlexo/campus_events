@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/core/errors/app_exception.dart';
+import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
 import 'package:campus_events_clubs/features/auth/domain/user.dart';
 import 'package:campus_events_clubs/features/events/domain/club.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
@@ -10,6 +11,7 @@ import 'package:campus_events_clubs/features/events/domain/venue.dart';
 import 'package:campus_events_clubs/features/events/presentation/event_providers.dart';
 import 'package:campus_events_clubs/features/organizer/presentation/create_edit_event_providers.dart';
 
+import '../../helpers/fake_preferences_store.dart';
 import '../auth/fake_auth_repository.dart';
 import 'fake_event_repository.dart';
 
@@ -72,7 +74,10 @@ void main() {
       venues: const [_venue],
     );
     container = ProviderContainer(
-      overrides: [eventRepositoryProvider.overrideWithValue(fakeEvents)],
+      overrides: [
+        eventRepositoryProvider.overrideWithValue(fakeEvents),
+        preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+      ],
     );
   });
 
@@ -164,6 +169,7 @@ void main() {
       final containerWithAuth = ProviderContainer(
         overrides: [
           eventRepositoryProvider.overrideWithValue(fakeEvents),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
           authRepositoryProvider.overrideWithValue(
             FakeAuthRepository(
               initialUser: User(

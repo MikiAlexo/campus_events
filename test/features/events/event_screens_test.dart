@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/core/errors/app_exception.dart';
+import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
 import 'package:campus_events_clubs/features/events/presentation/event_details_screen.dart';
 import 'package:campus_events_clubs/features/events/presentation/home_screen.dart';
 import 'package:campus_events_clubs/features/organizer/presentation/create_edit_event_screen.dart';
 
+import '../../helpers/fake_preferences_store.dart';
 import 'fake_event_repository.dart';
 
 Widget _app(ProviderContainer container, Widget home) {
@@ -24,7 +26,10 @@ void main() {
   setUp(() {
     fakeEvents = FakeEventRepository();
     container = ProviderContainer(
-      overrides: [eventRepositoryProvider.overrideWithValue(fakeEvents)],
+      overrides: [
+        eventRepositoryProvider.overrideWithValue(fakeEvents),
+        preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+      ],
     );
   });
 

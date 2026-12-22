@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/errors/app_exception.dart';
+import 'package:campus_events_clubs/features/tickets/domain/registration.dart';
+import 'package:campus_events_clubs/features/tickets/presentation/ticket_providers.dart';
 
 /// Displays the user's registered events and digital QR tickets.
 class MyTicketsScreen extends ConsumerWidget {
@@ -10,9 +12,9 @@ class MyTicketsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ticketRepository = ref.read(ticketRepositoryProvider);
-    final registrations =
-        ticketRepository.getRegistrationsForUser('user-student-1');
+    final AsyncValue<List<Registration>> registrationsAsync = ref.watch(
+      registrationsProvider(defaultTicketUserId),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Tickets')),
@@ -24,18 +26,51 @@ class MyTicketsScreen extends ConsumerWidget {
             const Text('My Registered Events'),
             const SizedBox(height: 16),
             Expanded(
-              child: ListView.builder(
-                itemCount: registrations.length,
-                itemBuilder: (context, index) {
-                  final reg = registrations[index];
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    child: ListTile(
-                      title: Text('Event: ${reg.eventId}'),
-                      subtitle: Text('Status: ${reg.status.name}'),
-                      trailing: const Icon(Icons.qr_code),
-                      onTap: () => context.push('/events/${reg.eventId}'),
-                    ),
+              child: registrationsAsync.when(
+                loading: () => const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('Loading your registrations...'),
+                    ],
+                  ),
+                ),
+                error: (Object error, StackTrace stackTrace) => _TicketsMessage(
+                  icon: Icons.cloud_off,
+                  iconColor: Colors.red,
+                  title: 'Could not load your registrations',
+                  message: error is AppException
+                      ? error.message
+                      : 'Failed to load your registrations. Please try again.',
+                  onRetry: () => ref.invalidate(
+                    registrationsProvider(defaultTicketUserId),
+                  ),
+                ),
+                data: (List<Registration> registrations) {
+                  if (registrations.isEmpty) {
+                    return const _TicketsMessage(
+                      icon: Icons.confirmation_number_outlined,
+                      iconColor: Colors.grey,
+                      title: 'No tickets yet',
+                      message: 'RSVP to an event to see your tickets here.',
+                    );
+                  }
+                  return ListView.builder(
+                    itemCount: registrations.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Registration reg = registrations[index];
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        child: ListTile(
+                          title: Text('Event: ${reg.eventId}'),
+                          subtitle: Text('Status: ${reg.status.name}'),
+                          trailing: const Icon(Icons.qr_code),
+                          onTap: () => context.push('/events/${reg.eventId}'),
+                        ),
+                      );
+                    },
                   );
                 },
               ),
@@ -46,6 +81,53 @@ class MyTicketsScreen extends ConsumerWidget {
               icon: const Icon(Icons.offline_pin),
               label: const Text('View Offline Tickets'),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TicketsMessage extends StatelessWidget {
+  const _TicketsMessage({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: iconColor),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
           ],
         ),
       ),

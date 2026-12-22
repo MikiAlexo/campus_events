@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
+import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
 import 'package:campus_events_clubs/features/events/domain/club.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
 import 'package:campus_events_clubs/features/events/domain/event_repository.dart';
@@ -43,12 +46,43 @@ final eventFilterProvider =
       EventFilterNotifier.new,
     );
 
+/// Keys used to store the Home screen filter in shared preferences.
+const String homeCategoryFilterKey = 'home_event_category';
+
 class EventFilterNotifier extends Notifier<EventFilter> {
   @override
-  EventFilter build() => const EventFilter();
+  EventFilter build() {
+    final String? stored = ref
+        .watch(preferencesStoreProvider)
+        .getString(homeCategoryFilterKey);
+    return EventFilter(category: _categoryFromName(stored));
+  }
 
   void setCategory(EventCategory? category) {
     state = state.copyWith(category: category);
+    unawaited(_persistCategory(category));
+  }
+
+  Future<void> _persistCategory(EventCategory? category) async {
+    try {
+      await ref
+          .read(preferencesStoreProvider)
+          .setString(homeCategoryFilterKey, category?.name ?? '');
+    } catch (_) {
+      // The filter still works in memory when saving the setting fails.
+    }
+  }
+
+  EventCategory? _categoryFromName(String? name) {
+    if (name == null || name.isEmpty) {
+      return null;
+    }
+    for (final EventCategory category in EventCategory.values) {
+      if (category.name == name) {
+        return category;
+      }
+    }
+    return null;
   }
 
   void setQuery(String query) {

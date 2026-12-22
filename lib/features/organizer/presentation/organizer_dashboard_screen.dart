@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/core/errors/app_exception.dart';
 import 'package:campus_events_clubs/features/auth/domain/user.dart';
 import 'package:campus_events_clubs/features/auth/presentation/auth_providers.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
 import 'package:campus_events_clubs/features/events/presentation/event_providers.dart';
+import 'package:campus_events_clubs/features/tickets/domain/registration.dart';
+import 'package:campus_events_clubs/features/tickets/presentation/ticket_providers.dart';
 
 /// Dashboard for club organizers to manage published events and check-ins.
 class OrganizerDashboardScreen extends ConsumerWidget {
@@ -17,6 +18,9 @@ class OrganizerDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<User?> userAsync = ref.watch(currentUserProvider);
     final AsyncValue<List<Event>> eventsAsync = ref.watch(eventsProvider);
+    final AsyncValue<List<Registration>> registrationsAsync = ref.watch(
+      registrationsProvider(defaultTicketUserId),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Organizer Dashboard')),
@@ -59,9 +63,8 @@ class OrganizerDashboardScreen extends ConsumerWidget {
               final List<Event> organizerEvents = events
                   .where((Event event) => event.organizerId == user.id)
                   .toList();
-              final registrations = ref
-                  .read(ticketRepositoryProvider)
-                  .getRegistrationsForUser('user-student-1');
+              final List<Registration> registrations =
+                  registrationsAsync.value ?? const <Registration>[];
 
               return ListView(
                 padding: const EdgeInsets.all(16),

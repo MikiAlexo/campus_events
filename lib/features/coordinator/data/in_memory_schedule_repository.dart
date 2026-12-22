@@ -11,7 +11,7 @@ class InMemoryScheduleRepository implements ScheduleRepository {
   final EventRepository _eventRepository;
 
   @override
-  List<Event> getEventsForVenue(String venueId) {
+  Future<List<Event>> getEventsForVenue(String venueId) async {
     final List<Event> allEvents = _eventRepository.getEvents();
     final List<Event> result = [];
 
@@ -29,7 +29,7 @@ class InMemoryScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  List<VenueConflict> findVenueConflicts() {
+  Future<List<VenueConflict>> findVenueConflicts() async {
     final List<Event> allEvents = _eventRepository.getEvents();
     final List<VenueConflict> conflicts = [];
 
@@ -46,8 +46,10 @@ class InMemoryScheduleRepository implements ScheduleRepository {
 
         // Two events overlap if one starts before the other ends
         // Example: A is 09:00–12:00, B is 10:30–13:00 → they overlap
-        final bool aStartsBeforeBEnds = eventA.startDateTime.isBefore(eventB.endDateTime);
-        final bool bStartsBeforeAEnds = eventB.startDateTime.isBefore(eventA.endDateTime);
+        final bool aStartsBeforeBEnds =
+            eventA.startDateTime.isBefore(eventB.endDateTime);
+        final bool bStartsBeforeAEnds =
+            eventB.startDateTime.isBefore(eventA.endDateTime);
 
         if (aStartsBeforeBEnds && bStartsBeforeAEnds) {
           // We have a conflict — look up the venue details

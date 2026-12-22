@@ -4,8 +4,7 @@
 
 | Tool | Version / model | Used for |
 |---|---|---|
-| Gemini (Antigravity) | Gemini | Scaffolding `freezed` models, repository interfaces, `go_router` setup, fixing analyzer errors, and drafting `MILESTONE.md` |
-| AI coding assistant | — | Assisting with screen UI drafts and unit/widget test cases |
+| ChatGPT 6 | — | Scaffolding `freezed` models, repository interfaces, `go_router` setup, fixing analyzer errors, and drafting `MILESTONE.md` |
 
 ## What was generated and where
 

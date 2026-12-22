@@ -3,7 +3,7 @@
 First-pass checklist completed for **Milestone 2**. Unchecked items are scheduled for the **Final submission**.
 
 ## Identity
-- [x] Application ID configured (`edu.aait.campusevents.campus_events_clubs`)
+- [x] Application ID configured (`com.example.campus_events_clubs`)
 - [x] Initial version and build number set in `pubspec.yaml` (`1.0.0+1`)
 - [ ] Custom launcher icon configured
 - [ ] Native splash screen configured

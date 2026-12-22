@@ -27,8 +27,8 @@ Feature-first clean architecture with Riverpod state management and immutable `f
 
 ### 1. Clone and install Flutter dependencies
 ```bash
-git clone https://github.com/MikiAlexo/Mobile-Project.git
-cd "Mobile project"
+git clone https://github.com/MikiAlexo/campus_events.git
+cd campus_events
 flutter pub get
 ```
 

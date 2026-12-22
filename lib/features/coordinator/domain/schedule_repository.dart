@@ -16,6 +16,6 @@ class VenueConflict {
 
 /// Contract for coordinator schedule inspection and venue conflict detection.
 abstract interface class ScheduleRepository {
-  List<Event> getEventsForVenue(String venueId);
-  List<VenueConflict> findVenueConflicts();
+  Future<List<Event>> getEventsForVenue(String venueId);
+  Future<List<VenueConflict>> findVenueConflicts();
 }

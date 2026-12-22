@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:campus_events_clubs/core/data/repository_providers.dart';
-import 'package:campus_events_clubs/features/auth/domain/auth_repository.dart';
 import 'package:campus_events_clubs/features/auth/domain/user.dart';
+import 'package:campus_events_clubs/features/auth/presentation/auth_providers.dart';
 
 /// User profile, role switcher, and application settings screen.
 class ProfileScreen extends ConsumerWidget {
@@ -12,16 +11,81 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authRepo = ref.read(authRepositoryProvider);
-    final currentUser = authRepo.getCurrentUser();
+    final AsyncValue<User?> userAsync = ref.watch(currentUserProvider);
+    final AsyncValue<User?> authAsync = ref.watch(authControllerProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & Settings')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: currentUser != null
-            ? _UserProfile(user: currentUser, authRepo: authRepo)
-            : const _SignInPrompt(),
+      body: userAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace stackTrace) => _ProfileError(
+          message: authErrorMessage(error),
+          onRetry: () {
+            ref.invalidate(currentUserProvider);
+            ref.invalidate(authControllerProvider);
+          },
+        ),
+        data: (User? user) {
+          if (user == null) {
+            return const _SignInPrompt();
+          }
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: _UserProfile(
+              user: user,
+              isSigningOut: authAsync.isLoading,
+              errorMessage: authAsync.hasError
+                  ? authErrorMessage(authAsync.error)
+                  : null,
+              onSignOut: () async {
+                final bool ok = await ref
+                    .read(authControllerProvider.notifier)
+                    .signOut();
+                if (ok && context.mounted) {
+                  context.go('/login');
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProfileError extends StatelessWidget {
+  const _ProfileError({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+            const SizedBox(height: 12),
+            const Text(
+              'Could not load your profile',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -30,11 +94,15 @@ class ProfileScreen extends ConsumerWidget {
 class _UserProfile extends StatelessWidget {
   const _UserProfile({
     required this.user,
-    required this.authRepo,
+    required this.isSigningOut,
+    required this.errorMessage,
+    required this.onSignOut,
   });
 
   final User user;
-  final AuthRepository authRepo;
+  final bool isSigningOut;
+  final String? errorMessage;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -101,15 +169,24 @@ class _UserProfile extends StatelessWidget {
             onTap: () => context.push('/coordinator/schedule'),
           ),
           const Divider(height: 32),
+          if (errorMessage != null) ...[
+            Text(
+              errorMessage!,
+              style: const TextStyle(color: Colors.red),
+            ),
+            const SizedBox(height: 8),
+          ],
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () async {
-                await authRepo.signOut();
-                if (!context.mounted) return;
-                context.go('/login');
-              },
-              icon: const Icon(Icons.logout),
+              onPressed: isSigningOut ? null : onSignOut,
+              icon: isSigningOut
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.logout),
               label: const Text('Sign Out'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,

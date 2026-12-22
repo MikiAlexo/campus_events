@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:campus_events_clubs/features/auth/data/in_memory_auth_repository.dart';
+import 'package:campus_events_clubs/features/auth/data/firebase_auth_repository.dart';
 import 'package:campus_events_clubs/features/auth/domain/auth_repository.dart';
 import 'package:campus_events_clubs/features/coordinator/data/rest_schedule_repository.dart';
 import 'package:campus_events_clubs/features/coordinator/domain/schedule_repository.dart';
-import 'package:campus_events_clubs/features/events/data/in_memory_event_repository.dart';
+import 'package:campus_events_clubs/features/events/data/firestore_event_repository.dart';
 import 'package:campus_events_clubs/features/events/domain/event_repository.dart';
 import 'package:campus_events_clubs/features/tickets/data/in_memory_ticket_repository.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket_repository.dart';
@@ -19,11 +19,11 @@ final httpClientProvider = Provider<http.Client>((ref) {
 
 /// Repository providers wired to active implementations.
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => InMemoryAuthRepository(),
+  (ref) => FirebaseAuthRepository(),
 );
 
 final eventRepositoryProvider = Provider<EventRepository>(
-  (ref) => InMemoryEventRepository(),
+  (ref) => FirestoreEventRepository(),
 );
 
 final ticketRepositoryProvider = Provider<TicketRepository>(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus_events_clubs/features/events/domain/club.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
 import 'package:campus_events_clubs/features/events/domain/event_repository.dart';
@@ -5,6 +7,15 @@ import 'package:campus_events_clubs/features/events/domain/venue.dart';
 
 // This class stores all campus data in plain lists — no database needed.
 class InMemoryEventRepository implements EventRepository {
+  final StreamController<List<Event>> _eventsController =
+      StreamController<List<Event>>.broadcast();
+
+  void _emitEvents() {
+    if (!_eventsController.isClosed) {
+      _eventsController.add(List<Event>.unmodifiable(_events));
+    }
+  }
+
   // ── Venues ────────────────────────────────────────────────────────────────
   final List<Venue> _venues = [
     const Venue(
@@ -270,6 +281,35 @@ class InMemoryEventRepository implements EventRepository {
   // ── EventRepository methods ───────────────────────────────────────────────
 
   @override
+  Stream<List<Event>> watchEvents() async* {
+    yield List<Event>.unmodifiable(_events);
+    yield* _eventsController.stream;
+  }
+
+  @override
+  Stream<List<Club>> watchClubs() {
+    return Stream<List<Club>>.value(List<Club>.unmodifiable(_clubs));
+  }
+
+  @override
+  Future<List<Event>> fetchEvents() async => List<Event>.unmodifiable(_events);
+
+  @override
+  Future<Event?> fetchEventById(String id) async => getEventById(id);
+
+  @override
+  Future<List<Club>> fetchClubs() async => List<Club>.unmodifiable(_clubs);
+
+  @override
+  Future<Club?> fetchClubById(String id) async => getClubById(id);
+
+  @override
+  Future<List<Venue>> fetchVenues() async => List<Venue>.unmodifiable(_venues);
+
+  @override
+  Future<Venue?> fetchVenueById(String id) async => getVenueById(id);
+
+  @override
   List<Event> getEvents() {
     return _events;
   }
@@ -312,6 +352,7 @@ class InMemoryEventRepository implements EventRepository {
   @override
   Future<Event> createEvent(Event event) async {
     _events.add(event);
+    _emitEvents();
     return event;
   }
 
@@ -320,6 +361,7 @@ class InMemoryEventRepository implements EventRepository {
     for (int i = 0; i < _events.length; i++) {
       if (_events[i].id == event.id) {
         _events[i] = event;
+        _emitEvents();
         return event;
       }
     }

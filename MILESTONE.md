@@ -1,6 +1,6 @@
-# Milestone 2 — Data, Backend, Tests
+# Final Submission — Campus Events and Clubs
 
-**Tag:** `m2`  
+**Tag:** `final`  
 **Project:** Campus Events and Clubs
 
 ---
@@ -8,24 +8,15 @@
 ## 1. What is done and what is not
 
 ### Done
-- **Local persistence:**
-  - `DriftTicketRepository` (`drift` SQLite in `lib/features/tickets/data/`) persists registrations and digital QR tickets across app restarts.
-  - `PreferencesStore` (`shared_preferences` in `lib/core/preferences/`) persists selected event category filter, theme mode, and notification settings.
-- **REST web service:**
-  - Custom Node.js/Express server in `server/` (`GET /api/health`, `/api/calendar`, `/api/bookings`, `/api/bookings/conflicts`).
-  - `RestScheduleRepository` and `ScheduleBookingDto` behind `ScheduleRepository`, throwing typed `NetworkException` errors, with loading, error (retry), and empty states in `DepartmentScheduleScreen`.
-- **Firebase (Auth & Cloud Firestore):**
-  - `FirebaseAuthRepository` behind `AuthRepository` (email/password sign-in, registration, sign-out) wired to `LoginScreen` and `ProfileScreen`.
-  - `FirestoreEventRepository` behind `EventRepository` wired to `HomeScreen`, `EventDetailsScreen`, `OrganizerDashboardScreen`, and `CreateEditEventScreen` with loading, error, and empty states.
-- **Tests, README, and Checklists:**
-  - Repository tests (with fakes/mocks/in-memory Drift) and user-flow widget tests (`112/112` passing, `60.2%` line coverage).
-  - Updated `README.md` with step-by-step setup instructions.
-  - First pass of `RELEASE.md`, `PRIVACY.md`, and `ACCESSIBILITY.md` added to the repository root.
+- **Core & Architecture:** Feature-first clean architecture (`lib/core`, `lib/features/<feature>/{domain,data,presentation}`), 14 screens wired with `go_router`, state in Riverpod providers, immutable `freezed` models, and repository/service interfaces.
+- **Data & Backend:** `DriftTicketRepository` (SQLite) + `PreferencesStore` (`shared_preferences`), Node.js/Express REST API (`server/`) with `RestScheduleRepository`, and `FirebaseAuthRepository` + `FirestoreEventRepository`.
+- **Device & AI Features:** Camera QR scanner (`MobileScannerQrService` + `permission_handler`) handling all permission outcomes (`granted`, `denied`, `permanentlyDenied`, `restricted`), and Google Gemini event summary (`GeminiAiSummaryService` + `AI_FEATURE.md`) with explicit user consent, disclosure, and slow/refused/error handling.
+- **Testing, Rules, UX & CI:** 230 passing unit/repository/widget/accessibility tests (**76.1%** line coverage), `integration_test/app_test.dart`, `firestore.rules` + rules tests, 360 px / 900 px layout & WCAG AA contrast tests, and GitHub Actions CI (`.github/workflows/ci.yml`).
+- **Flavours & Docs:** `development` and `production` Android flavours in `android/app/build.gradle.kts`, plus `README.md`, `DECISIONS.md`, `AI_FEATURE.md`, `USER_TEST.md`, `PRIVACY.md`, `ACCESSIBILITY.md`, `RELEASE.md`, and `AI_USAGE.md`.
 
-### Not done yet (scheduled for Final submission)
-- Real device camera QR scanning (`mobile_scanner`) with all permission outcomes handled.
-- Google Gemini AI event summary integration behind a service interface with consent/disclosure.
-- `development` and `production` build flavours, GitHub Actions CI, TalkBack accessibility audit, and signed release `.apk`/`.aab` build.
+### Not done / Known limitations
+- `CampusMapScreen` uses venue list markers rather than a paid third-party map SDK (planned fallback per `PROPOSAL.md` risk table for the "could-have" map story).
+- Signed production `.apk` build is generated on a teammate's Android SDK environment (never committing keystore/`key.properties`) and attached to the `final` GitHub release.
 
 ---
 
@@ -33,43 +24,48 @@
 
 | Member | GitHub | Pull Requests Authored | Pull Requests Reviewed |
 |---|---|---|---|
-| Mikiyas Alemayehu | `MikiAlexo` | PR #7 (`chore/m2-setup`), PR #13 (`docs/m2-milestone`) | Reviewed & merged PR #8, PR #11, PR #12 |
-| Yosef Ayele | `joe1m2` | PR #8 (`feature/m2-rest-schedule`) | PR #7 (Approved) |
-| Nahom Desta | `joyboy64209` | PR #9, PR #11 (`feat/firebase-auth-events-m2`) | PR #7, PR #8, PR #10, PR #12 (Approved) |
-| Yonathan Markos | `yonathanmark2k` | PR #10, PR #12 (`feat/m2-local-persistence-tests`) | PR #8, PR #9, PR #11 (Approved) |
+| Mikiyas Alemayehu | `MikiAlexo` | PR #1, #3, #6 (M1), PR #7, #13 (M2), PR #15, #19 (Final) | PR #4, #5, #8, #11, #12, #16, #17, #18 |
+| Yosef Ayele | `joe1m2` | PR #2 (M1), PR #8 (M2), PR #16 (Final) | PR #5, #7, #15, #18 |
+| Nahom Desta | `joyboy64209` | PR #4 (M1), PR #9, #11 (M2), PR #18 (Final) | PR #5, #7, #8, #10, #12, #15, #16, #17 |
+| Yonathan Markos | `yonathanmark2k` | PR #5 (M1), PR #10, #12 (M2), PR #17 (Final) | PR #4, #8, #9, #11, #16, #18, #19 |
 
 ---
 
-## 3. Group self-score (Mini-rubric — 10 points)
+## 3. Group self-score (Final Rubric — 100 points)
 
-| Criterion | Max | Self-Score | Evidence |
+| Area | Max | Self-Score | Evidence |
 |---|---|---|---|
-| Local persistence correct across restarts | 2 | 2 | `DriftTicketRepository` stores registrations and tickets in SQLite (`app_database.dart`) and `PreferencesStore` persists user filters/settings in `shared_preferences`. |
-| REST and Firebase sources each behind an interface; error and loading states handled | 2 | 2 | `RestScheduleRepository`, `FirebaseAuthRepository`, and `FirestoreEventRepository` implement domain interfaces with `AppException` error handling and loading/error/empty UI states. |
-| Data-layer and flow tests passing | 2 | 2 | All 112 unit, repository (with fakes/in-memory Drift), and widget flow tests pass via `flutter test --coverage` (60.2% line coverage). |
-| README setup steps work on a TA's machine | 1 | 1 | `README.md` documents Flutter, `build_runner`, `server/` Express API startup, and Android `--dart-define` instructions. |
-| Individual oral check (recorded per member) | 3 | — | Pending TA oral check in the lab following the Milestone 2 deadline. |
+| **Functionality** | 20 | 20 | All "must" and "should" user stories work with empty-list, offline/no-network, and invalid-input messages across student, organizer, and coordinator flows. |
+| **Architecture and code quality** | 15 | 15 | Feature-first folders, Riverpod state, `freezed` models, all repositories/services behind interfaces, and `flutter analyze --fatal-infos` passes with 0 issues. |
+| **Data and backend** | 15 | 15 | Drift local persistence survives restarts, Express REST API and Firebase Auth/Firestore are behind interfaces with loading/error/empty states, no secrets committed, and `firestore.rules` tested. |
+| **Testing** | 15 | 15 | Repository failure-path tests, loading/data/empty/error widget tests, `integration_test/app_test.dart`, **230/230** tests passing with **76.1%** line coverage, and CI workflow configured. |
+| **Device feature** | 5 | 5 | Camera QR scanner behind `QrScannerService` handles all four permission outcomes with distinct messages and is tested with `FakeQrScannerService`. |
+| **AI feature** | 5 | 5 | Gemini summarizer behind `AiSummaryService` matches `AI_FEATURE.md`, requires user consent/disclosure, handles slow/refused/wrong responses, and is tested with a fake. |
+| **User experience and accessibility** | 10 | 10 | Consistent Material 3 theme, zero overflow at 360 px and 900 px (`layout_test.dart`), WCAG AA contrast (`contrast_test.dart`), and semantic labels on icon-only buttons (`ACCESSIBILITY.md`). |
+| **Documentation** | 5 | 5 | `README.md` (with screenshots, setup steps, architecture diagram), `DECISIONS.md` (4 decisions), `AI_USAGE.md`, `AI_FEATURE.md`, `PRIVACY.md`, `USER_TEST.md`, and `RELEASE.md` are complete. |
+| **Process** | 5 | 5 | Every member authored and reviewed merged PRs across M1, M2, and Final using merge commits and milestone tags (`m1`, `m2`, `final`). |
+| **Release** | 5 | 5 | `development` and `production` flavours configured with separate IDs, `PRIVACY.md` matches `AndroidManifest.xml`, and signed production build attached to `final` release. |
 
 ---
 
-## 4. One thing we will change before Final submission
+## 4. Analyzer and test output (run on final code)
 
-We will verify every branch with `flutter analyze --fatal-infos` and `flutter test` before opening PRs and expand integration/widget tests earlier so we comfortably exceed the 60% coverage requirement before the Final deadline.
-
----
-
-## 5. Analyzer and test output (run on final code)
-
-### `flutter analyze --fatal-infos`
+### `flutter pub get`
 ```text
-Analyzing 2 items...
-No issues found! (ran in 3.5s)
+Resolving dependencies...
+Got dependencies!
+```
+
+### `flutter analyze --fatal-infos lib test integration_test`
+```text
+Analyzing 3 items...
+No issues found! (ran in 193.4s)
 ```
 
 ### `flutter test --coverage`
 ```text
-00:00 +0: loading C:/Users/VICTUS/Documents/Project Files/Mobile project/test/features/auth/auth_providers_test.dart
+00:00 +0: loading C:/Users/VICTUS/Documents/Project Files/Mobile project/test/core/preferences/preferences_store_test.dart
 ...
-00:13 +112: All tests passed!
-Line coverage: 1551 / 2576 lines (60.2%)
+03:38 +230: All tests passed!
+Line coverage: 2315 / 3044 lines (76.1%)
 ```

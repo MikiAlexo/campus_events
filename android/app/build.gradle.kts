@@ -39,6 +39,19 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Campus Events (Dev)")
+        }
+        create("production") {
+            dimension = "environment"
+            resValue("string", "app_name", "Campus Events & Clubs")
+        }
+    }
 }
 
 kotlin {

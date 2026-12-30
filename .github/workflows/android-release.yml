@@ -1,0 +1,90 @@
+name: Android Release APK
+
+on:
+  push:
+    tags:
+      - 'final'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_release_apk:
+    name: Build and Publish Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/upload-keystore.jks"
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+            ALIAS="${KEY_ALIAS:-upload}"
+            STORE_PW="$KEYSTORE_PASSWORD"
+            KEY_PW="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          else
+            ALIAS="upload"
+            STORE_PW="campus_events_release"
+            KEY_PW="$STORE_PW"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$STORE_PW" \
+              -keypass "$KEY_PW" \
+              -alias "$ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Campus Events, OU=Mobile, O=Campus Events, L=Addis Ababa, ST=Addis Ababa, C=ET"
+          fi
+          {
+            echo "storePassword=$STORE_PW"
+            echo "keyPassword=$KEY_PW"
+            echo "keyAlias=$ALIAS"
+            echo "storeFile=$KEYSTORE_PATH"
+          } > android/key.properties
+
+      - name: Build signed production APK
+        run: flutter build apk --release --flavor production
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-production-release
+          path: build/app/outputs/flutter-apk/app-production-release.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-production-release.apk"
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Campus Events $TAG" \
+              --generate-notes
+          fi

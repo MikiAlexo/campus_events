@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/core/errors/app_exception.dart';
 import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
+import 'package:campus_events_clubs/features/events/domain/club.dart';
 import 'package:campus_events_clubs/features/events/domain/event.dart';
+import 'package:campus_events_clubs/features/events/domain/venue.dart';
 import 'package:campus_events_clubs/features/events/presentation/event_details_screen.dart';
 import 'package:campus_events_clubs/features/events/presentation/home_screen.dart';
 import 'package:campus_events_clubs/features/organizer/presentation/create_edit_event_screen.dart';
@@ -42,6 +46,38 @@ Event _event({
     clubId: 'club-1',
     venueId: 'venue-2',
   );
+}
+
+const Venue _venue = Venue(
+  id: 'venue-2',
+  name: 'Tech Lab',
+  building: 'Science Block',
+  room: 'S201',
+  capacity: 60,
+  latitude: 9.0315,
+  longitude: 38.7525,
+);
+
+const Club _club = Club(
+  id: 'club-1',
+  name: 'Tech Innovators Club',
+  description: 'Tech club',
+  organizerId: 'user-organizer-1',
+);
+
+class _GatedEventRepository extends FakeEventRepository {
+  _GatedEventRepository({super.events, super.clubs, super.venues});
+
+  Completer<void>? gate;
+
+  @override
+  Future<Event?> fetchEventById(String id) async {
+    final Completer<void>? pending = gate;
+    if (pending != null) {
+      await pending.future;
+    }
+    return super.fetchEventById(id);
+  }
 }
 
 FakeEventRepository _seededEvents() {
@@ -316,6 +352,115 @@ void main() {
   });
 
   group('EventDetailsScreen states', () {
+    testWidgets('shows loading state while details load', (tester) async {
+      final _GatedEventRepository gated = _GatedEventRepository(
+        events: [_event()],
+        venues: const [_venue],
+        clubs: const [_club],
+      );
+      final Completer<void> gate = Completer<void>();
+      gated.gate = gate;
+      final ProviderContainer gatedContainer = ProviderContainer(
+        overrides: [
+          eventRepositoryProvider.overrideWithValue(gated),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        ],
+      );
+      addTearDown(() async {
+        gatedContainer.dispose();
+        await gated.dispose();
+      });
+
+      await tester.pumpWidget(
+        _app(gatedContainer, const EventDetailsScreen(eventId: 'event-1')),
+      );
+      await tester.pump();
+
+      expect(find.text('Loading event details...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      gate.complete();
+      gated.gate = null;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Flutter and Dart Workshop'), findsOneWidget);
+    });
+
+    testWidgets('shows event data with venue, club, agenda, and speaker',
+        (tester) async {
+      final FakeEventRepository repository = FakeEventRepository(
+        events: [_event()],
+        venues: const [_venue],
+        clubs: const [_club],
+      );
+      final ProviderContainer seeded = ProviderContainer(
+        overrides: [
+          eventRepositoryProvider.overrideWithValue(repository),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        ],
+      );
+      addTearDown(() async {
+        seeded.dispose();
+        await repository.dispose();
+      });
+
+      await tester.pumpWidget(
+        _app(seeded, const EventDetailsScreen(eventId: 'event-1')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Flutter and Dart Workshop'), findsOneWidget);
+      expect(find.text('Tech Lab (Science Block, Room S201)'), findsOneWidget);
+      expect(find.text('Tech Innovators Club'), findsOneWidget);
+      expect(find.text('Agenda'), findsWidgets);
+      expect(find.text('Meron Tadesse'), findsOneWidget);
+      expect(find.text('RSVP for Event'), findsOneWidget);
+      expect(find.text('View AI Event Summary'), findsOneWidget);
+      expect(find.text('View Venue on Campus Map'), findsOneWidget);
+    });
+
+    testWidgets('shows fallback text when venue and club are missing',
+        (tester) async {
+      final FakeEventRepository repository = FakeEventRepository(
+        events: [
+          Event(
+            id: 'event-1',
+            title: 'Flutter and Dart Workshop',
+            description: 'Hands-on Flutter workshop.',
+            category: EventCategory.tech,
+            startDateTime: DateTime(2026, 12, 5, 9),
+            endDateTime: DateTime(2026, 12, 5, 12),
+            agenda: 'Agenda',
+            speakerName: 'Meron Tadesse',
+            speakerBio: 'Speaker bio',
+            imageUrl: '',
+            participantLimit: 60,
+            organizerId: 'user-organizer-1',
+            clubId: 'missing-club',
+            venueId: 'missing-venue',
+          ),
+        ],
+      );
+      final ProviderContainer seeded = ProviderContainer(
+        overrides: [
+          eventRepositoryProvider.overrideWithValue(repository),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        ],
+      );
+      addTearDown(() async {
+        seeded.dispose();
+        await repository.dispose();
+      });
+
+      await tester.pumpWidget(
+        _app(seeded, const EventDetailsScreen(eventId: 'event-1')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Venue not available'), findsOneWidget);
+      expect(find.text('Unknown club'), findsOneWidget);
+    });
+
     testWidgets('shows error state with retry on failure', (tester) async {
       fakeEvents.fetchEventError = const StorageException(
         'Could not load the event.',
@@ -342,6 +487,69 @@ void main() {
   });
 
   group('CreateEditEventScreen states', () {
+    testWidgets('shows loading state while the edit form loads',
+        (tester) async {
+      final _GatedEventRepository gated = _GatedEventRepository(
+        events: [_event()],
+      );
+      final Completer<void> gate = Completer<void>();
+      gated.gate = gate;
+      final ProviderContainer gatedContainer = ProviderContainer(
+        overrides: [
+          eventRepositoryProvider.overrideWithValue(gated),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        ],
+      );
+      addTearDown(() async {
+        gatedContainer.dispose();
+        await gated.dispose();
+      });
+
+      await tester.pumpWidget(
+        _app(
+          gatedContainer,
+          const CreateEditEventScreen(eventId: 'event-1'),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Loading event form...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      gate.complete();
+      gated.gate = null;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update Event'), findsOneWidget);
+    });
+
+    testWidgets('shows edit form data for an existing event',
+        (tester) async {
+      final FakeEventRepository repository = FakeEventRepository(
+        events: [_event()],
+      );
+      final ProviderContainer seeded = ProviderContainer(
+        overrides: [
+          eventRepositoryProvider.overrideWithValue(repository),
+          preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        ],
+      );
+      addTearDown(() async {
+        seeded.dispose();
+        await repository.dispose();
+      });
+
+      await tester.pumpWidget(
+        _app(seeded, const CreateEditEventScreen(eventId: 'event-1')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Event'), findsOneWidget);
+      expect(find.text('Update Event'), findsOneWidget);
+      expect(find.text('Flutter and Dart Workshop'), findsOneWidget);
+      expect(find.text('Meron Tadesse'), findsOneWidget);
+    });
+
     testWidgets('shows error state with retry when loading fails',
         (tester) async {
       fakeEvents.fetchEventError = const StorageException(

@@ -56,10 +56,13 @@ class RsvpController extends AsyncNotifier<Ticket?> {
 
 /// Result of one QR check-in attempt.
 class QrCheckInResult {
-  const QrCheckInResult({required this.ticket});
+  const QrCheckInResult({required this.ticket, this.emptyInput = false});
 
   /// The checked-in ticket, or `null` when the QR code is not valid.
   final Ticket? ticket;
+
+  /// True when the organizer submitted an empty QR code.
+  final bool emptyInput;
 }
 
 /// Checks in a ticket by QR code, with loading and error state.
@@ -74,12 +77,19 @@ class QrCheckInController extends AsyncNotifier<QrCheckInResult?> {
   FutureOr<QrCheckInResult?> build() => null;
 
   Future<void> verify(String qrCodeValue) async {
+    final String value = qrCodeValue.trim();
+    if (value.isEmpty) {
+      state = const AsyncData<QrCheckInResult?>(
+        QrCheckInResult(ticket: null, emptyInput: true),
+      );
+      return;
+    }
     state = const AsyncLoading<QrCheckInResult?>();
     final AsyncValue<QrCheckInResult?> result =
         await AsyncValue.guard<QrCheckInResult?>(() async {
           final Ticket? ticket = await ref
               .read(ticketRepositoryProvider)
-              .checkInTicket(qrCodeValue.trim());
+              .checkInTicket(value);
           return QrCheckInResult(ticket: ticket);
         });
     if (!ref.mounted) {

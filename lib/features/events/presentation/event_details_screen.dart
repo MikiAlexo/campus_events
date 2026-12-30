@@ -39,13 +39,17 @@ class EventDetailsScreen extends ConsumerWidget {
         ),
         data: (EventDetails? details) {
           if (details == null) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.event_busy, size: 48, color: Colors.grey),
-                  SizedBox(height: 12),
-                  Text('Event not found'),
+                  Icon(
+                    Icons.event_busy,
+                    size: 48,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Event not found'),
                 ],
               ),
             );
@@ -157,7 +161,11 @@ class _DetailsError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+            Icon(
+              Icons.cloud_off,
+              size: 48,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 12),
             const Text(
               'Could not load event details',

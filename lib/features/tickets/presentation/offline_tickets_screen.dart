@@ -38,7 +38,7 @@ class OfflineTicketsScreen extends ConsumerWidget {
                 ),
                 error: (Object error, StackTrace stackTrace) => _OfflineMessage(
                   icon: Icons.cloud_off,
-                  iconColor: Colors.red,
+                  iconColor: Theme.of(context).colorScheme.error,
                   title: 'Could not load offline tickets',
                   message: error is AppException
                       ? error.message
@@ -49,9 +49,9 @@ class OfflineTicketsScreen extends ConsumerWidget {
                 ),
                 data: (List<Ticket> tickets) {
                   if (tickets.isEmpty) {
-                    return const _OfflineMessage(
+                    return _OfflineMessage(
                       icon: Icons.offline_pin_outlined,
-                      iconColor: Colors.grey,
+                      iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
                       title: 'No offline tickets yet',
                       message:
                           'Your tickets are saved on this device after you RSVP.',
@@ -64,9 +64,9 @@ class OfflineTicketsScreen extends ConsumerWidget {
                       return Card(
                         margin: const EdgeInsets.symmetric(vertical: 8),
                         child: ListTile(
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.qr_code,
-                            color: Colors.green,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           title: Text('Ticket ${ticket.id}'),
                           subtitle: Text(
@@ -77,9 +77,13 @@ class OfflineTicketsScreen extends ConsumerWidget {
                             ticket.status == TicketStatus.checkedIn
                                 ? Icons.check_circle
                                 : Icons.qr_code,
+                            semanticLabel:
+                                ticket.status == TicketStatus.checkedIn
+                                ? 'Checked in'
+                                : 'Valid ticket',
                             color: ticket.status == TicketStatus.checkedIn
-                                ? Colors.green
-                                : null,
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       );

@@ -39,7 +39,7 @@ class MyTicketsScreen extends ConsumerWidget {
                 ),
                 error: (Object error, StackTrace stackTrace) => _TicketsMessage(
                   icon: Icons.cloud_off,
-                  iconColor: Colors.red,
+                  iconColor: Theme.of(context).colorScheme.error,
                   title: 'Could not load your registrations',
                   message: error is AppException
                       ? error.message
@@ -50,9 +50,9 @@ class MyTicketsScreen extends ConsumerWidget {
                 ),
                 data: (List<Registration> registrations) {
                   if (registrations.isEmpty) {
-                    return const _TicketsMessage(
+                    return _TicketsMessage(
                       icon: Icons.confirmation_number_outlined,
-                      iconColor: Colors.grey,
+                      iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
                       title: 'No tickets yet',
                       message: 'RSVP to an event to see your tickets here.',
                     );
@@ -66,7 +66,10 @@ class MyTicketsScreen extends ConsumerWidget {
                         child: ListTile(
                           title: Text('Event: ${reg.eventId}'),
                           subtitle: Text('Status: ${reg.status.name}'),
-                          trailing: const Icon(Icons.qr_code),
+                          trailing: const Icon(
+                            Icons.qr_code,
+                            semanticLabel: 'Ticket QR code',
+                          ),
                           onTap: () => context.push('/events/${reg.eventId}'),
                         ),
                       );

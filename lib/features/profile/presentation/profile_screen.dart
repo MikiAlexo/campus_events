@@ -71,7 +71,11 @@ class _ProfileError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+            Icon(
+              Icons.cloud_off,
+              size: 48,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 12),
             const Text(
               'Could not load your profile',
@@ -209,7 +213,7 @@ class _UserProfile extends ConsumerWidget {
           if (errorMessage != null) ...[
             Text(
               errorMessage!,
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: colorScheme.error),
             ),
             const SizedBox(height: 8),
           ],
@@ -226,8 +230,8 @@ class _UserProfile extends ConsumerWidget {
                   : const Icon(Icons.logout),
               label: const Text('Sign Out'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
               ),
             ),
           ),

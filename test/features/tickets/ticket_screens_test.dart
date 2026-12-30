@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_events_clubs/core/data/repository_providers.dart';
 import 'package:campus_events_clubs/core/errors/app_exception.dart';
 import 'package:campus_events_clubs/core/preferences/preferences_store.dart';
+import 'package:campus_events_clubs/features/organizer/domain/qr_scanner_service.dart';
+import 'package:campus_events_clubs/features/organizer/presentation/qr_scanner_providers.dart';
 import 'package:campus_events_clubs/features/organizer/presentation/qr_scanner_screen.dart';
 import 'package:campus_events_clubs/features/tickets/domain/registration.dart';
 import 'package:campus_events_clubs/features/tickets/domain/ticket.dart';
@@ -16,6 +18,7 @@ import 'package:campus_events_clubs/features/tickets/presentation/rsvp_confirmat
 import 'package:campus_events_clubs/features/tickets/presentation/ticket_providers.dart';
 
 import '../../helpers/fake_preferences_store.dart';
+import '../organizer/fake_qr_scanner_service.dart';
 import 'fake_ticket_repository.dart';
 
 const String _userId = defaultTicketUserId;
@@ -55,6 +58,10 @@ Widget _app(ProviderContainer container, Widget home) {
   );
 }
 
+Widget _hiddenCameraPreview(BuildContext context, ValueChanged<String> onCode) {
+  return const SizedBox.shrink();
+}
+
 void main() {
   late FakeTicketRepository fakeTickets;
   late ProviderContainer container;
@@ -65,6 +72,12 @@ void main() {
       overrides: [
         ticketRepositoryProvider.overrideWithValue(fakeTickets),
         preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+        qrScannerServiceProvider.overrideWithValue(
+          FakeQrScannerService(permission: CameraPermissionState.denied),
+        ),
+        qrCameraPreviewBuilderProvider.overrideWithValue(
+          _hiddenCameraPreview,
+        ),
       ],
     );
   });
@@ -267,6 +280,12 @@ void main() {
         overrides: [
           ticketRepositoryProvider.overrideWithValue(seeded),
           preferencesStoreProvider.overrideWithValue(FakePreferencesStore()),
+          qrScannerServiceProvider.overrideWithValue(
+            FakeQrScannerService(permission: CameraPermissionState.denied),
+          ),
+          qrCameraPreviewBuilderProvider.overrideWithValue(
+            _hiddenCameraPreview,
+          ),
         ],
       );
       addTearDown(() async {
@@ -324,6 +343,10 @@ void main() {
       await tester.pumpWidget(_app(container, const QrScannerScreen()));
       await tester.pumpAndSettle();
 
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('qr-code-input')),
+        'QR-ANY',
+      );
       await tester.tap(find.text('Verify Ticket'));
       await tester.pumpAndSettle();
 

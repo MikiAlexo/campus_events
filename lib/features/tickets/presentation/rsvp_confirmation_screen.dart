@@ -33,7 +33,7 @@ class RsvpConfirmationScreen extends ConsumerWidget {
         ),
         error: (Object error, StackTrace stackTrace) => _RsvpMessage(
           icon: Icons.cloud_off,
-          iconColor: Colors.red,
+          iconColor: Theme.of(context).colorScheme.error,
           title: 'Could not save your RSVP',
           message: error is AppException
               ? error.message
@@ -46,7 +46,7 @@ class RsvpConfirmationScreen extends ConsumerWidget {
           if (ticket == null) {
             return _RsvpMessage(
               icon: Icons.check_circle,
-              iconColor: Colors.green,
+              iconColor: Theme.of(context).colorScheme.primary,
               title: 'RSVP for $eventId',
               message: 'Confirm your RSVP to get your digital ticket.',
               actionLabel: 'Complete RSVP',
@@ -58,7 +58,7 @@ class RsvpConfirmationScreen extends ConsumerWidget {
           }
           return _RsvpMessage(
             icon: Icons.check_circle,
-            iconColor: Colors.green,
+            iconColor: Theme.of(context).colorScheme.primary,
             title: 'RSVP Confirmed',
             message: 'Your ticket is ready.\nTicket QR: ${ticket.qrCodeValue}',
             showViewTickets: true,

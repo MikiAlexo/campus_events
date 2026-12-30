@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidRole(role) {
+      return role in ['student', 'organizer', 'coordinator'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['tech', 'social', 'career', 'arts', 'sports'];
+    }
+
+    function isValidUserData(data, userId) {
+      return data.keys().hasAll([
+        'id',
+        'fullName',
+        'email',
+        'programme',
+        'role',
+        'createdAt',
+      ])
+      && data.id == userId
+      && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 120
+      && data.email is string && data.email.size() > 0
+      && data.programme is string && data.programme.size() <= 120
+      && isValidRole(data.role)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidEventData(data) {
+      return data.keys().hasAll([
+        'id',
+        'title',
+        'description',
+        'category',
+        'startDateTime',
+        'endDateTime',
+        'agenda',
+        'speakerName',
+        'speakerBio',
+        'imageUrl',
+        'participantLimit',
+        'organizerId',
+        'clubId',
+        'venueId',
+      ])
+      && data.id is string && data.id.size() > 0
+      && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+      && data.description is string && data.description.size() > 0
+      && isValidCategory(data.category)
+      && data.startDateTime is timestamp
+      && data.endDateTime is timestamp
+      && data.endDateTime > data.startDateTime
+      && data.agenda is string
+      && data.speakerName is string
+      && data.speakerBio is string
+      && data.imageUrl is string
+      && data.participantLimit is int && data.participantLimit > 0
+      && data.organizerId is string && data.organizerId.size() > 0
+      && data.clubId is string && data.clubId.size() > 0
+      && data.venueId is string && data.venueId.size() > 0;
+    }
+
+    function isValidClubData(data) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'description',
+        'organizerId',
+      ])
+      && data.id is string && data.id.size() > 0
+      && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+      && data.description is string
+      && data.organizerId is string && data.organizerId.size() > 0;
+    }
+
+    // User profiles: private to the signed-in owner.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidUserData(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserData(request.resource.data, userId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.email == resource.data.email;
+      allow delete: if false;
+    }
+
+    // Events: readable by everyone; only the owning organizer may write.
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && isValidEventData(request.resource.data)
+        && request.resource.data.id == eventId
+        && request.resource.data.organizerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidEventData(request.resource.data)
+        && resource.data.organizerId == request.auth.uid
+        && request.resource.data.organizerId == resource.data.organizerId
+        && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn()
+        && resource.data.organizerId == request.auth.uid;
+    }
+
+    // Clubs: readable by everyone; only the owning organizer may write.
+    match /clubs/{clubId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && isValidClubData(request.resource.data)
+        && request.resource.data.id == clubId
+        && request.resource.data.organizerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidClubData(request.resource.data)
+        && resource.data.organizerId == request.auth.uid
+        && request.resource.data.organizerId == resource.data.organizerId
+        && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn()
+        && resource.data.organizerId == request.auth.uid;
+    }
+
+    // Default deny for any other collection or document.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

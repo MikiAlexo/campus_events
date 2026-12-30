@@ -98,7 +98,7 @@ final filteredEventsProvider = Provider<AsyncValue<List<Event>>>((ref) {
   return eventsAsync.whenData(
     (List<Event> _) => repository.filterEvents(
       category: filter.category,
-      query: filter.query,
+      query: filter.query.trim(),
     ),
   );
 });

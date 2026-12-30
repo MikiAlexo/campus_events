@@ -1,6 +1,6 @@
 # Privacy policy and data safety — Campus Events and Clubs
 
-First-pass privacy policy and data-safety table completed for **Milestone 2**.
+Privacy policy and data-safety table completed for **Final** and updated 30 December 2026.
 
 ## Privacy policy
 
@@ -12,7 +12,7 @@ First-pass privacy policy and data-safety table completed for **Milestone 2**.
    - Published event and club listings are stored in **Cloud Firestore** and visible to app users.
    - Your RSVPs, digital QR tickets, and filter/theme preferences are stored **on your phone only** (`drift` SQLite and `shared_preferences`).
    - Academic calendar and room booking schedules are fetched from the **Department Schedule REST API**.
-5. **What leaves the phone without being stored.** Search/filter queries sent to Firestore or the REST schedule endpoint; *(in Final, event descriptions sent to the Gemini AI summarizer with user consent and no personal data)*.
+5. **What leaves the phone without being stored.** Search/filter queries sent to Firestore or the REST schedule endpoint; event descriptions sent to the Gemini AI summarizer with user consent and no personal data. Camera frames from the QR ticket scanner are processed on the device only and never leave the phone.
 6. **How to delete it.** Users can sign out or clear local app data to remove local tickets/preferences, or request account deletion by emailing `mikiyasalemayehu81@gmail.com`.
 7. **Changes.** Updates to this policy will be published in `PRIVACY.md` in the project repository and noted in release notes.
 
@@ -30,7 +30,8 @@ First-pass privacy policy and data-safety table completed for **Milestone 2**.
 
 **Permissions and why each is needed:**
 
-| Permission (from `AndroidManifest.xml`) | Used for | Data it gives the app |
+| Permission | Used for | Data it gives the app |
 |---|---|---|
-| `android.permission.INTERNET` | Connecting to Firebase Auth, Cloud Firestore, and the Department Schedule REST API | Network responses (events, schedules, auth tokens) |
-| `android.permission.CAMERA` *(planned for Final)* | Scanning attendee QR tickets at event check-in | Camera frames processed locally for QR codes |
+| `android.permission.INTERNET` (`AndroidManifest.xml`) | Connecting to Firebase Auth, Cloud Firestore, and the Department Schedule REST API | Network responses (events, schedules, auth tokens) |
+| `android.permission.CAMERA` (`AndroidManifest.xml`) | Scanning attendee QR tickets at event check-in. The app asks for camera permission when an organizer opens the QR scanner (`lib/features/organizer/data/mobile_scanner_qr_service.dart`). Manual QR entry stays available when permission is denied, blocked, or restricted. | Camera frames are processed on the device to read QR codes. Frames are not stored, uploaded, or shared. |
+| `NSCameraUsageDescription` (`ios/Runner/Info.plist`) | Same camera use as Android, on iOS. The text shown to the user explains that camera frames stay on the device. | Same as Android: camera frames processed on the device only. |

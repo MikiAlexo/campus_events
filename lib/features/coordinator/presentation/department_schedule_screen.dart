@@ -87,16 +87,24 @@ class DepartmentScheduleScreen extends ConsumerWidget {
           ),
           data: (conflicts) {
             if (venues.isEmpty && conflicts.isEmpty) {
+              final ColorScheme colorScheme = Theme.of(context).colorScheme;
               return ListView(
                 padding: const EdgeInsets.all(24),
-                children: const [
-                  SizedBox(height: 80),
-                  Icon(Icons.event_busy, size: 48, color: Colors.grey),
-                  SizedBox(height: 12),
+                children: [
+                  const SizedBox(height: 80),
+                  Icon(
+                    Icons.event_busy,
+                    size: 48,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     'No venues or bookings available right now.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey, fontSize: 16),
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 16,
+                    ),
                   ),
                 ],
               );
@@ -108,12 +116,12 @@ class DepartmentScheduleScreen extends ConsumerWidget {
                 if (conflicts.isNotEmpty) ...[
                   _ConflictBanner(count: conflicts.length),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Scheduling Conflicts',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Colors.red,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -130,11 +138,13 @@ class DepartmentScheduleScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 if (venues.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       'No venues found.',
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   )
                 else
@@ -161,11 +171,12 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 80),
-        const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+        Icon(Icons.cloud_off, size: 48, color: colorScheme.error),
         const SizedBox(height: 12),
         const Text(
           'Could not load schedule',
@@ -176,7 +187,7 @@ class _ErrorState extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.black54),
+          style: TextStyle(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 20),
         Center(
@@ -200,22 +211,26 @@ class _ConflictBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red[50],
-        border: Border.all(color: Colors.red),
+        color: colorScheme.errorContainer,
+        border: Border.all(color: colorScheme.error),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: Colors.red),
+          Icon(
+            Icons.warning_amber_rounded,
+            color: colorScheme.onErrorContainer,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '$count venue conflict(s) detected! Review overlapping bookings below.',
-              style: const TextStyle(
-                color: Colors.red,
+              style: TextStyle(
+                color: colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -231,22 +246,26 @@ class _NoConflictsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.green[50],
-        border: Border.all(color: Colors.green),
+        color: colorScheme.primaryContainer,
+        border: Border.all(color: colorScheme.primary),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.check_circle_outline, color: Colors.green),
-          SizedBox(width: 10),
+          Icon(
+            Icons.check_circle_outline,
+            color: colorScheme.onPrimaryContainer,
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'No venue scheduling conflicts detected.',
               style: TextStyle(
-                color: Colors.green,
+                color: colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -266,31 +285,35 @@ class _ConflictCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Card(
-      color: Colors.red[50],
+      color: colorScheme.errorContainer,
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${conflict.venue.name}  —  ${conflict.venue.building}, Room ${conflict.venue.room}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const Divider(),
-            Text('Event A: ${conflict.firstEvent.title}'),
-            Text(
-              '  ${_formatDate(conflict.firstEvent.startDateTime)} – ${_formatDate(conflict.firstEvent.endDateTime)}',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 6),
-            Text('Event B: ${conflict.secondEvent.title}'),
-            Text(
-              '  ${_formatDate(conflict.secondEvent.startDateTime)} – ${_formatDate(conflict.secondEvent.endDateTime)}',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: colorScheme.onErrorContainer),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${conflict.venue.name}  —  ${conflict.venue.building}, Room ${conflict.venue.room}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const Divider(),
+              Text('Event A: ${conflict.firstEvent.title}'),
+              Text(
+                '  ${_formatDate(conflict.firstEvent.startDateTime)} – ${_formatDate(conflict.firstEvent.endDateTime)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Text('Event B: ${conflict.secondEvent.title}'),
+              Text(
+                '  ${_formatDate(conflict.secondEvent.startDateTime)} – ${_formatDate(conflict.secondEvent.endDateTime)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -315,10 +338,13 @@ class _VenueSection extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           margin: const EdgeInsets.only(bottom: 6),
-          color: Colors.grey[200],
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Text(
             '${venue.name}  |  ${venue.building}  |  Capacity: ${venue.capacity}',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
         bookingsAsync.when(
@@ -341,7 +367,10 @@ class _VenueSection extends ConsumerWidget {
                     error is AppException
                         ? error.message
                         : 'Could not load bookings for this venue.',
-                    style: const TextStyle(color: Colors.red, fontSize: 13),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -355,11 +384,13 @@ class _VenueSection extends ConsumerWidget {
           ),
           data: (events) {
             if (events.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.only(left: 12, bottom: 8),
+              return Padding(
+                padding: const EdgeInsets.only(left: 12, bottom: 8),
                 child: Text(
                   'No events scheduled.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               );
             }

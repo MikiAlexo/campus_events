@@ -72,16 +72,26 @@ class OrganizerDashboardScreen extends ConsumerWidget {
                   const Text('Your Events'),
                   const SizedBox(height: 8),
                   if (organizerEvents.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Column(
                         children: [
-                          Icon(Icons.event_note, size: 48, color: Colors.grey),
-                          SizedBox(height: 8),
+                          Icon(
+                            Icons.event_note,
+                            size: 48,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 8),
                           Text(
                             'No events yet. Create your first event.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -93,9 +103,9 @@ class OrganizerDashboardScreen extends ConsumerWidget {
                         child: ListTile(
                           title: Text(event.title),
                           subtitle: Text(event.category.name),
-                          trailing: const Icon(
+                          trailing: Icon(
                             Icons.check_circle,
-                            color: Colors.green,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onTap: () => context.push('/events/${event.id}'),
                         ),
@@ -156,7 +166,11 @@ class _DashboardMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Colors.grey),
+            Icon(
+              icon,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(height: 12),
             Text(
               title,

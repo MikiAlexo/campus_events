@@ -90,11 +90,12 @@ class _EventsError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 48),
-        const Icon(Icons.cloud_off, size: 48, color: Colors.red),
+        Icon(Icons.cloud_off, size: 48, color: colorScheme.error),
         const SizedBox(height: 12),
         const Text(
           'Could not load events',
@@ -105,7 +106,7 @@ class _EventsError extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.black54),
+          style: TextStyle(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         Center(
@@ -125,16 +126,17 @@ class _EmptyEvents extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(24),
-      children: const [
-        SizedBox(height: 48),
-        Icon(Icons.event_busy, size: 48, color: Colors.grey),
-        SizedBox(height: 12),
+      children: [
+        const SizedBox(height: 48),
+        Icon(Icons.event_busy, size: 48, color: colorScheme.onSurfaceVariant),
+        const SizedBox(height: 12),
         Text(
           'No events found. Try another category or search.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey, fontSize: 16),
+          style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 16),
         ),
       ],
     );
@@ -176,10 +178,12 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
       child: TextField(
         key: const ValueKey<String>('event-search'),
         controller: _controller,
+        textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: 'Search events...',
           border: const OutlineInputBorder(),
           suffixIcon: IconButton(
+            tooltip: 'Clear search',
             icon: const Icon(Icons.clear),
             onPressed: () {
               _controller.clear();

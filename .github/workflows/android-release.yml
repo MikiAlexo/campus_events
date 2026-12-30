@@ -75,11 +75,11 @@ jobs:
         shell: bash
         run: |
           if [ -f build.log ]; then
-            tr '\r' '\n' < build.log \
+            msg=$(tr '\r' '\n' < build.log \
               | grep -avE '^\[|Unzipping|Downloading|Installing NDK|^[[:space:]]*$' \
-              | tail -n 60 | while IFS= read -r line; do
-                printf '::error::%s\n' "$line"
-              done
+              | tail -n 40 \
+              | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n')
+            printf '::error::%s\n' "$msg"
           fi
 
       - name: Upload APK artifact

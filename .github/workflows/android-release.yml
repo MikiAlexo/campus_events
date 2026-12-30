@@ -75,8 +75,9 @@ jobs:
         shell: bash
         run: |
           if [ -f build.log ]; then
-            grep -aiE 'FAILURE|What went wrong|Caused by|Could not|error:|Exception|No space|Killed|exit code|Execution failed|Timeout|NDK|licen[cs]e' build.log \
-              | grep -av 'Downloading' | tail -n 60 | while IFS= read -r line; do
+            tr '\r' '\n' < build.log \
+              | grep -avE '^\[|Unzipping|Downloading|Installing NDK|^[[:space:]]*$' \
+              | tail -n 60 | while IFS= read -r line; do
                 printf '::error::%s\n' "$line"
               done
           fi

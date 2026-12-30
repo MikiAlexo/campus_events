@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +102,41 @@ void main() {
       expect(find.text('Camera access restricted'), findsNothing);
       expect(find.text('Enter Ticket QR Code:'), findsOneWidget);
       expect(find.text('Verify Ticket'), findsOneWidget);
+    });
+
+    testWidgets('shows a loading state while the permission check runs',
+        (tester) async {
+      final FakeQrScannerService scanner = FakeQrScannerService(
+        permission: CameraPermissionState.granted,
+      );
+      final Completer<void> gate = Completer<void>();
+      scanner.checkGate = gate;
+      final FakeTicketRepository tickets = FakeTicketRepository();
+      final ProviderContainer container = _container(
+        scanner: scanner,
+        tickets: tickets,
+      );
+      addTearDown(() async {
+        container.dispose();
+        await tickets.dispose();
+      });
+
+      await tester.pumpWidget(_app(container));
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey<String>('qr-permission-loading')),
+        findsOneWidget,
+      );
+      expect(find.text('Checking camera permission...'), findsOneWidget);
+
+      gate.complete();
+      scanner.checkGate = null;
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey<String>('qr-permission-granted')),
+          findsOneWidget);
+      expect(find.text('Checking camera permission...'), findsNothing);
     });
 
     testWidgets('granted scans a QR code from the camera preview',

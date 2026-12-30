@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus_events_clubs/features/organizer/domain/qr_scanner_service.dart';
 
 /// Test double for [QrScannerService] with controllable permission outcomes.
@@ -28,11 +30,18 @@ class FakeQrScannerService implements QrScannerService {
   int requestCalls = 0;
   int openSettingsCalls = 0;
 
+  /// When set, [checkPermission] waits for this gate before it returns.
+  Completer<void>? checkGate;
+
   @override
   Future<CameraPermissionState> checkPermission() async {
     checkCalls++;
     if (checkError != null) {
       throw checkError!;
+    }
+    final Completer<void>? gate = checkGate;
+    if (gate != null) {
+      await gate.future;
     }
     return permission;
   }
